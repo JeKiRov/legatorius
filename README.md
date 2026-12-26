@@ -1,10 +1,12 @@
 # Legatorius
 
-Encontrar el correo de un ayuntamiento suele ser fácil. Saber si alguien de seguridad lee ese buzón ya es otra historia.
+Legatorius busca el contacto de seguridad de una administración pública española. Puedes escribir el nombre del organismo o el dominio de su web.
 
-Legatorius busca dónde comunicar un fallo en la web de una administración española. Puedes escribir el nombre del organismo o el dominio. Si solo encuentra un contacto general, el borrador pide una vía segura para hablar con el equipo técnico. El programa no envía correos.
+Si solo encuentro el correo de registro de un ayuntamiento, prefiero preguntar quién puede recibir el informe antes de enviar detalles técnicos. Legatorius prepara ese primer mensaje y deja el envío en tus manos.
 
-![Consulta de un ayuntamiento ficticio con un contacto de seguridad publicado](docs/captura.png)
+![Legatorius en Kitty. El ayuntamiento ficticio de Villaprueba publica un contacto en security.txt](docs/captura.png)
+
+*Captura de mi máquina virtual JeKiRo en VMware. Usé una web simulada y el buzón ficticio `prueba@ayuntamiento.example`. El prefijo `demo` pertenece al entorno de pruebas. Los comandos de uso empiezan por `legatorius`.*
 
 ## Instalación
 
