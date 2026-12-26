@@ -99,7 +99,7 @@ def informe(doc: dict) -> str:
     """El resumen en Markdown, con los números listos para contarlo."""
     r, lineas = doc["resumen"], []
     t = r["todos"]
-    lineas += [f"# Legatorius · {doc['fecha'][:10]}", "",
+    lineas += [f"# Legatorius ({doc['fecha'][:10]})", "",
                f"De {t['concluyentes']} webs públicas comprobadas, **{t['con_security_txt']} publican security.txt** "
                f"({_pct(t['con_security_txt'], t['concluyentes'])}) y {t['vigentes']} lo tienen vigente.", "",
                "| Tipo | Comprobadas | Con security.txt | Vigente | % |", "|---|---:|---:|---:|---:|"]

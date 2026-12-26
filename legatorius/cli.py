@@ -56,7 +56,7 @@ def ficha(r: Resultado) -> str:
     if p and not r.revisar:
         lineas.append("  AVISA A")
         lineas.append("  " + _color("1;32" if p.clase == "seguridad" else "1;33", p.valor))
-        lineas.append("  " + _color("2", ETIQUETAS[p.clase] + (f" · {p.nota}" if p.nota else "")))
+        lineas.append("  " + _color("2", ETIQUETAS[p.clase] + (f" ({p.nota})" if p.nota else "")))
         otros = [c for c in r.canales[1:] if c.valor != p.valor]
         if otros:
             lineas += ["", "  TAMBIÉN"] + [f"  {c.valor}  " + _color("2", c.nota or ETIQUETAS[c.clase]) for c in otros]
@@ -76,7 +76,7 @@ def ficha(r: Resultado) -> str:
              "no_publica": "no lo publica", "sin_comprobar": "no se pudo comprobar"}[r.security_txt]
     lineas += ["", _color("2", f"  security.txt: {texto}")]
     if r.leida or p:
-        lineas += [_color("2", f"  · {a}") for a in dict.fromkeys(r.avisos)]
+        lineas += [_color("2", f"  {a}") for a in dict.fromkeys(r.avisos)]
     if p and p.clase != "seguridad" and not r.revisar:
         lineas += ["", "  No cuentes el fallo en el primer correo: pide antes un canal seguro.",
                    f"  Mensaje listo:  legatorius mensaje {o.host}"]
