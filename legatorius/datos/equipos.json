@@ -1,0 +1,55 @@
+{
+  "ccn-cert": {
+    "nombre": "CCN-CERT",
+    "descripcion": "Equipo de respuesta del sector público español (Centro Criptológico Nacional)",
+    "correo": "incidentes@ccn-cert.cni.es",
+    "web": "https://www.ccn-cert.cni.es/",
+    "fuente": "RFC 2350 del CCN-CERT"
+  },
+  "incibe-cert": {
+    "nombre": "INCIBE-CERT",
+    "descripcion": "Atiende avisos de ciudadanos y empresas y coordina la divulgación",
+    "correo": "incidencias@incibe-cert.es",
+    "web": "https://www.incibe.es/incibe-cert/sobre-incibe-cert/politica-reporte-vulnerabilidades",
+    "fuente": "incibe.es y Guía Nacional de Notificación y Gestión de Ciberincidentes"
+  },
+  "rediris": {
+    "nombre": "INCIBE-CERT para RedIRIS",
+    "descripcion": "Universidades y centros afiliados a la red académica española",
+    "correo": "iris@incibe-cert.es",
+    "web": "https://www.incibe.es/incibe-cert/incidentes/respuesta-incidentes",
+    "fuente": "Guía Nacional de Notificación y Gestión de Ciberincidentes"
+  },
+  "csirt-cv": {
+    "nombre": "CSIRT-CV",
+    "descripcion": "Generalitat Valenciana y entidades locales valencianas",
+    "correo": "csirtcv@gva.es",
+    "web": "https://csirtcv.gva.es/",
+    "comunidad": "Comunitat Valenciana",
+    "fuente": "csirt.es y FIRST"
+  },
+  "csirt-gal": {
+    "nombre": "CSIRT.gal",
+    "descripcion": "Xunta de Galicia y administración local gallega",
+    "correo": "csirtgal@xunta.gal",
+    "web": "https://csirt.gal/",
+    "comunidad": "Galicia",
+    "fuente": "csirt.es"
+  },
+  "cyberzaintza": {
+    "nombre": "Cyberzaintza",
+    "descripcion": "Agencia Vasca de Ciberseguridad",
+    "correo": "csirt@cyberzaintza.eus",
+    "web": "https://www.ciberseguridad.eus/",
+    "comunidad": "País Vasco",
+    "fuente": "csirt.es"
+  },
+  "catalonia-cert": {
+    "nombre": "CATALONIA-CERT",
+    "descripcion": "Agència de Ciberseguretat de Catalunya",
+    "correo": "cert@ciberseguretat.cat",
+    "web": "https://ciberseguretat.gencat.cat/",
+    "comunidad": "Cataluña",
+    "fuente": "FIRST"
+  }
+}

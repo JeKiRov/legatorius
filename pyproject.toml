@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "legatorius"
+description = "Busca el contacto de seguridad de una administración española y prepara el primer correo."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Adrián Navarro (JeKiRo)" }]
+keywords = ["security.txt", "vulnerability-disclosure", "vdp", "spain", "ciberseguridad"]
+classifiers = ["Environment :: Console", "Natural Language :: Spanish", "Programming Language :: Python :: 3", "Topic :: Security"]
+dynamic = ["version"]
+
+[project.urls]
+Web = "https://jekiro.com/proyectos/legatorius"
+Codigo = "https://github.com/JeKiRov/legatorius"
+
+[project.scripts]
+legatorius = "legatorius.cli:main"
+
+[tool.setuptools]
+packages = ["legatorius", "legatorius.datos"]
+
+[tool.setuptools.package-data]
+"legatorius.datos" = ["*.csv", "*.json"]
+
+[tool.setuptools.dynamic]
+version = { attr = "legatorius.__version__" }
