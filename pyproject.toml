@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "legatorius"
-description = "Busca el contacto de seguridad de una administración española y prepara el primer correo."
+description = "A quién avisar de un fallo en una web pública española, qué hace esa web con tu visita y cómo pedirle tus datos."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Adrián Navarro (JeKiRo)" }]
-keywords = ["security.txt", "vulnerability-disclosure", "vdp", "spain", "ciberseguridad"]
+keywords = ["security.txt", "vulnerability-disclosure", "vdp", "spain", "ciberseguridad", "privacidad", "rgpd"]
 classifiers = ["Environment :: Console", "Natural Language :: Spanish", "Programming Language :: Python :: 3", "Topic :: Security"]
 dynamic = ["version"]
 

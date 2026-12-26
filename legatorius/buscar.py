@@ -94,6 +94,7 @@ class Resultado:
     revisar: list[str] = field(default_factory=list)
     web_final: str = ""
     leida: bool = False
+    portada: Respuesta | None = field(default=None, repr=False)  # para el examen; no se guarda
     fecha: str = field(default_factory=lambda: datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
 
     @property
@@ -251,7 +252,8 @@ def _saltar(cliente: Cliente, resp: Respuesta) -> Respuesta:
     return resp
 
 
-def buscar(organismo: Organismo, cliente: Cliente) -> Resultado:
+def buscar(organismo: Organismo, cliente: Cliente, completo: bool = False) -> Resultado:
+    """Con `completo` sigue leyendo aunque ya haya contacto de seguridad: el delegado de datos también interesa."""
     r = Resultado(organismo)
     _security_txt(cliente, organismo, r)
     try:
@@ -261,13 +263,13 @@ def buscar(organismo: Organismo, cliente: Cliente) -> Resultado:
         if exc.tipo == "dns":
             r.revisar.append("El dominio no responde")
         return r
-    r.leida, r.web_final = True, resp.url
+    r.leida, r.web_final, r.portada = True, resp.url, resp
     _anotar_tls(r, resp)
     portada = leer_pagina(resp.texto, resp.url)
     if not _identidad(organismo, portada):
         r.revisar.append("La portada no parece la del organismo")
     bases = {dominio_base(organismo.host), dominio_base(urlsplit(resp.url).hostname or "")}
-    if any(c.clase == "seguridad" for c in r.canales):
+    if any(c.clase == "seguridad" for c in r.canales) and not completo:
         return _ordenar(r)
 
     paginas, formularios = [portada], []

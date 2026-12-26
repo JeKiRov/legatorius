@@ -13,6 +13,7 @@ from pathlib import Path
 
 from . import __version__
 from .buscar import Resultado, buscar
+from .examen import GRAVES, examinar
 from .directorio import TIPOS, Organismo, equipos, organismos
 from .red import Cliente
 
@@ -29,7 +30,7 @@ def elegir(tipos: Iterable[str] = (), minimo: int = 20000, comunidad: str = "") 
 
 
 def recorrer(lista: list[Organismo], parcial: Path, cliente: Cliente | None = None, hilos: int = 12,
-             avance: Callable[[int, int, dict], None] | None = None) -> list[dict]:
+             avance: Callable[[int, int, dict], None] | None = None, examina: bool = False, abrir=None) -> list[dict]:
     """Guarda cada resultado según llega, así que se puede cortar y seguir después."""
     cliente = cliente or Cliente()
     hechos: dict[str, dict] = {}
@@ -47,7 +48,12 @@ def recorrer(lista: list[Organismo], parcial: Path, cliente: Cliente | None = No
 
     def uno(o: Organismo) -> dict:
         try:
-            return buscar(o, cliente).dict()
+            r = buscar(o, cliente, completo=examina)
+            fila = r.dict()
+            # Si la portada no es la del organismo, lo que haga esa web no es cosa suya.
+            if examina and not r.revisar:
+                fila["examen"] = examinar(r, cliente, abrir=abrir).dict()
+            return fila
         except Exception as exc:  # una web rara no puede tirar la pasada entera
             r = Resultado(o)
             r.avisos.append(f"Error inesperado: {type(exc).__name__}")
@@ -109,10 +115,57 @@ def informe(doc: dict) -> str:
     bien = [f["nombre"] for f in doc["organismos"] if f["security_txt"]["estado"] == "vigente" and not f["revisar"]]
     if bien:
         lineas += ["", "## Lo hacen bien", "", *[f"- {n}" for n in sorted(bien)]]
+    lineas += _informe_examen([f["examen"] for f in doc["organismos"] if f.get("examen")])
     sin = t["total"] - t["concluyentes"]
     if sin:
         lineas += ["", f"{sin} webs no dejaron comprobarlo (bloquean programas, tardan o fallan) y no cuentan en el porcentaje."]
     return "\n".join(lineas) + "\n"
+
+
+def _informe_examen(filas: list[dict]) -> list[str]:
+    leidas = [f for f in filas if f["leida"]]
+    if not leidas:
+        return []
+    n = len(leidas)
+
+    def con(prueba) -> str:
+        c = sum(bool(prueba(f)) for f in leidas)
+        return f"{c} ({_pct(c, n)})"
+
+    abiertas = [f for f in leidas if f.get("navegador")]
+    lineas = _informe_navegador(abiertas) if abiertas else []
+    empresas = Counter(e for f in leidas for e in f["empresas"])
+    lineas += ["", "## Servicios detectados en las portadas", "", f"De {n} portadas leídas, sin aceptar nada. Las cuatro primeras filas son referencias en el código: no dicen cuántas webs envían datos.", "",
+              "| | Webs |", "|---|---:|",
+              f"| Mencionan servicios de terceros | {con(lambda f: f['empresas'])} |",
+              f"| Contienen referencias a herramientas de medición, publicidad o grabación de terceros | {con(lambda f: any(c in GRAVES for e in f['empresas'].values() for c in e.values()))} |",
+              f"| Tienen alguna de publicidad | {con(lambda f: any('publicidad' in e.values() for e in f['empresas'].values()))} |",
+              f"| Tienen alguna que quizá espere a que aceptes (sin contar arriba) | {con(lambda f: f.get('quiza'))} |",
+              f"| No enseñan un contacto del delegado de protección de datos | {con(lambda f: f['dpd'] == 'no lo encuentro')} |"]
+    if empresas:
+        lineas += ["", "Empresas más citadas en las portadas", "", *[f"- {e}: {c} webs ({_pct(c, n)})" for e, c in empresas.most_common(8)]]
+    return lineas
+
+
+def _informe_navegador(filas: list[dict]) -> list[str]:
+    """Lo único que se puede afirmar: peticiones que se han visto salir."""
+    n = len(filas)
+
+    def con(prueba) -> str:
+        c = sum(bool(prueba(f)) for f in filas)
+        return f"{c} ({_pct(c, n)})"
+
+    envian = Counter(e for f in filas for e in f["envios"])
+    lineas = ["", "## Comprobado en el navegador", "", f"{n} portadas abiertas con un perfil vacío, sin aceptar cookies ni bajar por la página:", "",
+              "| | Webs |", "|---|---:|",
+              f"| Envían un aviso de la visita a una herramienta de medición o publicidad | {con(lambda f: f['envios'])} |",
+              f"| Lo envían, pero marcado como «cookies denegadas» | {con(lambda f: f['denegados'] and not f['envios'])} |",
+              f"| Se conectan con alguna empresa, para lo que sea | {con(lambda f: f['pedidas'])} |",
+              f"| Dejan alguna cookie de medición o publicidad | {con(lambda f: any(c['clase'] in GRAVES for c in f['cookies']))} |",
+              f"| No se conectan con nadie más | {con(lambda f: not f['pedidas'] and not f['otros'] and not f['a_medias'] and not f['cortadas'] and not f['otras_cortadas'])} |"]
+    if envian:
+        lineas += ["", "Quién recibe esos avisos:", "", *[f"- {e}: {c} webs ({_pct(c, n)})" for e, c in envian.most_common(8)]]
+    return lineas + ["", "No demuestra que incumplan nada: una medición puede estar permitida sin consentimiento en algunos casos. Antes de nombrar a un organismo, repite su examen y guarda el informe."]
 
 
 def _pct(parte: int, todo: int) -> str:

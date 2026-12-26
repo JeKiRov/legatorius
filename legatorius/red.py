@@ -41,6 +41,8 @@ class Respuesta:
     charset: str = ""
     tls: str = ""  # "" bien, "incompleto" o "malo"
     saltos: list[str] = field(default_factory=list)
+    cabeceras: dict = field(default_factory=dict)
+    galletas: list[tuple[str, str]] = field(default_factory=list)  # (servidor que la pone, cabecera Set-Cookie)
 
     @property
     def texto(self) -> str:
@@ -99,6 +101,40 @@ def _url_ascii(url: str) -> str:
                        quote(p.query, safe="=&%/?:@!$'()*+,;~-._[]"), ""))
 
 
+def _comprobar_vecino(conexion) -> None:
+    """El nombre se resuelve dos veces: al comprobarlo y al conectar. Un DNS tramposo puede cambiar entre medias."""
+    direccion = conexion.sock.getpeername()[0]
+    if not ipaddress.ip_address(direccion.split("%")[0]).is_global:
+        conexion.close()
+        raise ErrorRed("El dominio apunta a una red interna", "privada")
+
+
+class _Http(http.client.HTTPConnection):
+    def connect(self):
+        super().connect()
+        _comprobar_vecino(self)
+
+
+class _Https(http.client.HTTPSConnection):
+    def connect(self):
+        super().connect()
+        _comprobar_vecino(self)
+
+
+class _ManejaHttp(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_Http, req)
+
+
+class _ManejaHttps(urllib.request.HTTPSHandler):
+    def __init__(self, contexto):
+        super().__init__(context=contexto)
+        self._propio = contexto
+
+    def https_open(self, req):
+        return self.do_open(_Https, req, context=self._propio)
+
+
 class _SinSaltos(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *_args, **_kwargs):
         return None
@@ -143,13 +179,19 @@ class Cliente:
                 raise ErrorRed("El dominio apunta a una red interna", "privada")
 
     # -- peticiones --------------------------------------------------------
-    def _una(self, url: str, verificar: bool) -> tuple[int, dict, bytes]:
+    def _abridor(self, verificar: bool):
+        contexto = self._seguro if verificar else self._flojo
+        # Con proxy, el vecino es el proxy: ahí no se puede comprobar.
+        if self.permitir_privadas or urllib.request.getproxies():
+            return urllib.request.build_opener(_SinSaltos, urllib.request.HTTPSHandler(context=contexto))
+        return urllib.request.build_opener(_SinSaltos, _ManejaHttp, _ManejaHttps(contexto))
+
+    def _una(self, url: str, verificar: bool) -> tuple[int, dict, bytes, list[str]]:
         host = urlsplit(url).hostname or ""
         self._comprobar_destino(host)
         self._turno(host)
         self.peticiones += 1
-        abridor = urllib.request.build_opener(
-            _SinSaltos, urllib.request.HTTPSHandler(context=self._seguro if verificar else self._flojo))
+        abridor = self._abridor(verificar)
         peticion = urllib.request.Request(url, headers={
             "User-Agent": AGENTE, "Accept": "text/html,text/plain;q=0.9,*/*;q=0.5",
             "Accept-Language": "es-ES,es;q=0.9", "Accept-Encoding": "gzip, deflate"})
@@ -158,30 +200,38 @@ class Cliente:
         except urllib.error.HTTPError as exc:
             respuesta = exc
         with respuesta as r:
-            crudo = r.read(MAX_BYTES + 1)[:MAX_BYTES]
+            # El tiempo de urllib cuenta entre trozo y trozo: una web que gotea lo tendría esperando para siempre.
+            crudo, fin = bytearray(), time.monotonic() + 3 * self.timeout
+            while len(crudo) < MAX_BYTES and (trozo := r.read1(65536) if hasattr(r, "read1") else r.read(65536)):
+                crudo += trozo
+                if time.monotonic() > fin:
+                    raise ErrorRed("La web tarda demasiado en contestar", "tiempo")
             cabeceras = {k.lower(): v for k, v in r.headers.items()}
-            return r.status, cabeceras, _descomprimir(crudo, cabeceras.get("content-encoding", ""))
+            return (r.status, cabeceras, _descomprimir(bytes(crudo[:MAX_BYTES]), cabeceras.get("content-encoding", "")),
+                    r.headers.get_all("Set-Cookie") or [])
 
     def leer(self, url: str) -> Respuesta:
         """GET siguiendo redirecciones. Si el certificado falla, lo lee pero lo marca en `tls`."""
         saltos: list[str] = []
+        galletas: list[tuple[str, str]] = []
         tls = ""
         for _ in range(MAX_SALTOS + 1):
             url = _url_ascii(url)
             try:
                 try:
-                    estado, cab, cuerpo = self._una(url, True)
+                    estado, cab, cuerpo, puestas = self._una(url, True)
                 except (urllib.error.URLError, ssl.SSLError) as exc:
                     causa = getattr(exc, "reason", exc)
                     if not isinstance(causa, ssl.SSLCertVerificationError):
                         raise
                     # 20 y 21: el servidor no envía el certificado intermedio. Los navegadores lo arreglan solos.
                     tls = tls if tls == "malo" else "incompleto" if causa.verify_code in (20, 21) else "malo"
-                    estado, cab, cuerpo = self._una(url, False)
+                    estado, cab, cuerpo, puestas = self._una(url, False)
             except ErrorRed:
                 raise
             except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as exc:
                 raise _traducir(exc) from exc
+            galletas += [(urlsplit(url).hostname or "", g) for g in puestas]
             if estado in (301, 302, 303, 307, 308) and cab.get("location"):
                 saltos.append(url)
                 url = urljoin(url, cab["location"].strip())
@@ -189,7 +239,7 @@ class Cliente:
             tipo = cab.get("content-type", "").lower()
             charset = re.search(r"charset=[\"']?([\w-]+)", tipo)
             return Respuesta(url, estado, cuerpo, tipo.split(";")[0].strip(),
-                             charset.group(1) if charset else "", tls, saltos)
+                             charset.group(1) if charset else "", tls, saltos, cab, galletas)
         raise ErrorRed("Demasiadas redirecciones", "saltos")
 
     def permitido(self, url: str) -> bool:

@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
-from legatorius import cli
+from legatorius import __version__, cli
 from legatorius.directorio import Organismo
 from legatorius.mensaje import mailto, redactar
 from legatorius.pasada import documento, elegir, guardar, informe, recorrer
@@ -113,4 +113,4 @@ class Consola(unittest.TestCase):
 
     def test_ayuda(self):
         self.assertIn("legatorius sevilla.org", ejecutar()[1])
-        self.assertIn("1.0.0", ejecutar("--version")[1])
+        self.assertIn(__version__, ejecutar("--version")[1])

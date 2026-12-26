@@ -48,6 +48,24 @@ class Organismo:
         return [n.strip() for n in [self.nombre, corto, *self.alias.split(";")] if n.strip()]
 
 
+ARTICULOS = {
+    "el": "ayuntamiento ajuntament concello cabildo consell consejo instituto institut servicio servei servizo ministerio parlamento parlament hospital "
+          "congreso senado tribunal banco defensor principado gobierno centro fondo boletín govern museo punto",
+    "la": "universidad universitat universidade diputación diputació deputación comunidad junta generalitat xunta agencia asamblea fiscalía dirección casa "
+          "ciudad región entidad fábrica oficina tesorería presidencia sindicatura biblioteca comisión confederación conselleria guardia policía seguridad sanidad",
+    "las": "cortes corts", "los": "puertos paradores",
+}
+
+
+def con_articulo(nombre: str, preposicion: str = "") -> str:
+    """`Ayuntamiento de Lepe` -> `el Ayuntamiento de Lepe`, o `del…` y `al…` si se le da la preposición."""
+    primera = nombre.split()[0].lower() if nombre.split() else ""
+    articulo = next((a for a, palabras in ARTICULOS.items() if primera in palabras.split()), "")
+    if articulo == "el" and preposicion in ("de", "a"):
+        return f"{'del' if preposicion == 'de' else 'al'} {nombre}"
+    return " ".join(p for p in (preposicion, articulo, nombre) if p)
+
+
 def dominio_base(host: str) -> str:
     """`sede.madrid.es` -> `madrid.es`; `www.mapa.gob.es` -> `mapa.gob.es`."""
     partes = host.lower().rstrip(".").split(".")

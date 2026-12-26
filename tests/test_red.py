@@ -9,6 +9,7 @@ import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 from legatorius.red import MAX_BYTES, Cliente, ErrorRed, decodificar, normalizar_host
 
@@ -23,6 +24,24 @@ class Servidor(BaseHTTPRequestHandler):
         type(self).vistos.append((self.path, self.headers.get("User-Agent")))
         if self.path == "/lento":
             time.sleep(2)
+        if self.path == "/gotea":
+            self.send_response(200)
+            self.end_headers()
+            try:
+                for _ in range(60):
+                    self.wfile.write(b"x")
+                    self.wfile.flush()
+                    time.sleep(0.1)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return
+        if self.path == "/galletas":
+            self.send_response(302)
+            self.send_header("Location", "/fin")
+            self.send_header("Set-Cookie", "a=1; Path=/")
+            self.send_header("Set-Cookie", "b=2; Max-Age=60")
+            self.end_headers()
+            return
         if self.path == "/bucle":
             self.send_response(302)
             self.send_header("Location", "/bucle")
@@ -66,6 +85,27 @@ def arrancar(contexto=None):
 
 
 class Red(unittest.TestCase):
+    def test_una_web_que_gotea_no_espera_para_siempre(self):
+        inicio = time.monotonic()
+        with self.assertRaises(ErrorRed) as c:
+            Cliente(espera=0, timeout=0.3, permitir_privadas=True).leer(self.base + "/gotea")
+        self.assertEqual(c.exception.tipo, "tiempo")
+        self.assertLess(time.monotonic() - inicio, 3)
+
+    def test_todas_las_cookies_tambien_las_de_los_saltos(self):
+        r = self.c.leer(self.base + "/galletas")
+        self.assertEqual([g[1].split(";")[0] for g in r.galletas], ["a=1", "b=2"])
+        self.assertIn("content-type", r.cabeceras)
+
+    def test_dns_que_cambia_entre_medias(self):
+        """El dominio parece público al comprobarlo y luego lleva a esta máquina."""
+        c = Cliente(espera=0, timeout=2)
+        antes = len(Servidor.vistos)
+        with mock.patch.object(c, "_comprobar_destino"), mock.patch("urllib.request.getproxies", dict), self.assertRaises(ErrorRed) as e:
+            c.leer(self.base + "/interno")
+        self.assertEqual(e.exception.tipo, "privada")
+        self.assertEqual(len(Servidor.vistos), antes)
+
     @classmethod
     def setUpClass(cls):
         cls.s = arrancar()

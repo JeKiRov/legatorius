@@ -1,0 +1,30 @@
+{
+  "aepd": {
+    "nombre": "Agencia Española de Protección de Datos",
+    "corto": "AEPD",
+    "web": "https://sedeaepd.gob.es/sede-electronica/",
+    "telefono": "900 293 183",
+    "fuente": "https://www.aepd.es/preguntas-frecuentes/13-reclamaciones"
+  },
+  "apdcat": {
+    "nombre": "Autoridad Catalana de Protección de Datos",
+    "corto": "APDCAT",
+    "web": "https://apdcat.gencat.cat/es/inici/",
+    "comunidad": "Cataluña",
+    "fuente": "https://www.aepd.es/preguntas-frecuentes/13-reclamaciones/FAQ-1305-cuales-son-las-competencias-de-la-autoridad-catalana-de-proteccion-de-datos"
+  },
+  "avpd": {
+    "nombre": "Autoridad Vasca de Protección de Datos",
+    "corto": "AVPD",
+    "web": "https://www.avpd.euskadi.eus/inicio/",
+    "comunidad": "País Vasco",
+    "fuente": "https://www.aepd.es/preguntas-frecuentes/13-reclamaciones/FAQ-1306-cuales-son-las-competencias-de-la-autoridad-vasca-de-proteccion-de-datos"
+  },
+  "ctpda": {
+    "nombre": "Consejo de Transparencia y Protección de Datos de Andalucía",
+    "corto": "CTPDA",
+    "web": "https://www.ctpdandalucia.es/",
+    "comunidad": "Andalucía",
+    "fuente": "https://www.aepd.es/preguntas-frecuentes/13-reclamaciones/FAQ-1307-cuales-son-las-competencias-del-consejo-de-transparencia-y-proteccion-de-datos-de-andalucia"
+  }
+}
